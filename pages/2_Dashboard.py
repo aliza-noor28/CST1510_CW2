@@ -54,7 +54,7 @@ st.line_chart(df[value].reset_index(drop=True))
 
 # step 5 exercise: category with the highest average deaths
 average_deaths = df.groupby(category)["deaths"].mean()
-highest_category = average_deaths.idxmax()
+highest_category = average_deaths.sort_values(ascending = False).index[0]
 highest_average = average_deaths.max()
 #st.subheader("Answer to the dashboard question")
 #st.metric("Category with the highest average deaths", highest_category)
