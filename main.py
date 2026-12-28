@@ -4,10 +4,14 @@ main.py - Week 11: Register and log in here.
 Run it:  streamlit run main.py
 """
 
+from pathlib import Path
+
 import streamlit as st
 
-from app_model.db import connect_database
+from app_model.db import DB_PATH, connect_database
 from app_model.schema import create_user_table
+from fetch_data import get_data, make_table, tidy_data, save_data, URL, PARAMS, RECORDS_KEY, RAW_FILE
+from app_model.records import count_records, load_csv, DATASET_TABLES
 from app_model.session import init_session, log_in, log_out
 from app_model.users import get_user, login_user, register_user
 from app_model.style import apply_styles
@@ -42,9 +46,45 @@ pg = st.navigation([home,
                     ask_ai], 
                    position = "hidden")
 
+def initialise_datasets(conn):
+
+    # Create the users table
+    create_user_table(conn)
+
+    # Fetch COVID-19 data if the CSV does not exist
+    if not RAW_FILE.exists():
+        data = get_data(URL, PARAMS)
+        if data is None:
+            raise RuntimeError("Could not fetch COVID-19 data from the API.")
+        df = make_table(data, RECORDS_KEY)
+        df = tidy_data(df)
+        save_data(df, RAW_FILE)
+
+    # CSV files and their dataset names
+    data_folder = Path(__file__).parent / "DATA"
+    datasets = {"covid": "raw.csv", "cybersecurity": "cybersecurity.csv", "customer_support": "customer_support.csv"}
+
+    # Load datasets only if their database tables are missing or empty
+    for dataset_name, file_name in datasets.items():
+        csv_file = data_folder / file_name
+        table_name = DATASET_TABLES[dataset_name]
+        if not csv_file.exists():
+            raise FileNotFoundError(f"DATA/{file_name} was not found.")
+        cursor = conn.cursor()
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,))
+        table_exists = cursor.fetchone() is not None
+        if not table_exists or count_records(conn, dataset_name) == 0:
+            total = load_csv(conn, csv_file, dataset_name)
+            print(f"Loaded {total} rows into {dataset_name}")
+
 # Database and Authentication
 conn = connect_database()
-create_user_table(conn)
+try:
+    initialise_datasets(conn)
+
+except Exception as error:
+    st.error(f"Could not initialise the application data: {error}")
+    st.stop()
 
 if not st.session_state["logged_in"]:
     st.title("Data Insights App")
