@@ -52,7 +52,7 @@ def make_client(api_key):
     return OpenAI(api_key=api_key, base_url=settings["base_url"])
 
 
-def ask_ai(question, df, api_key=None, history=None, client=None):
+def ask_ai(question, df, api_key=None, history=None, client=None, dataset_name = "selected dataset"):
     """Ask one question about the data. Returns the answer as text.
 
     history: the earlier chat, a list of {"role": ..., "content": ...} dictionaries.
@@ -65,7 +65,7 @@ def ask_ai(question, df, api_key=None, history=None, client=None):
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "system", "content": build_data_summary(df)},
+        {"role": "system", "content": f"The currently selected dataset is: {dataset_name}.\n\n" + build_data_summary(df)},
     ]
     messages += history or []
     messages.append({"role": "user", "content": question})

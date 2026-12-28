@@ -1,5 +1,6 @@
 """
-pages/4_Ask_AI.py - Week 12: chat with an AI about your data.
+pages/10_Ask_AI.py - Week 12: chat with an AI about your data.
+
 """
 
 import os
@@ -39,26 +40,47 @@ if not api_key:
     )
     st.stop()
 
-conn = connect_database()
-df = get_all_records(conn)
-conn.close()
-if df.empty:
-    st.info("The database is empty. Run `python load_data.py` first.")
-    st.stop()
+# Choose which dataset the AI should use
+dataset_options = {"COVID-19": "covid", "Cybersecurity": "cybersecurity", "Customer Support": "customer_support"}
+selected_label = st.selectbox("Which dataset would you like to ask about?", list(dataset_options.keys()))
+dataset = dataset_options[selected_label]
+
+# Reset chat when the selected dataset changes
+if "selected_dataset" not in st.session_state:
+    st.session_state["selected_dataset"] = dataset
 
 if "chat" not in st.session_state:
     st.session_state["chat"] = []
 
+if st.session_state["selected_dataset"] != dataset:
+    st.session_state["chat"] = []
+    st.session_state["seleted_dataset"] = dataset
+
+# Load the selected dataset
+conn = connect_database()
+df = get_all_records(conn, dataset)
+conn.close()
+if df.empty:
+    st.info("The selected dataset is empty. Run `python load_data.py` first.")
+    st.stop()
+
+# Remove personal information before sending Customer Suport data to AI
+ai_df = df.copy()
+if dataset == "customer_support":
+    ai_df = ai_df.drop(columns = ["Customer Name", "Customer Email"], errors = "ignore")
+
+# Display previous chat messages
 for message in st.session_state["chat"]:
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
-question = st.chat_input("Ask a question about the data")
+# Ask a question
+question = st.chat_input(f"Ask a question about the {selected_label} dataset")
 if question:
     with st.chat_message("user"):
         st.write(question)
     with st.spinner("Thinking..."):
-        answer = ask_ai(question, df, api_key, st.session_state["chat"])
+        answer = ask_ai(question, ai_df, api_key, st.session_state["chat"], dataset_name = selected_label)
     with st.chat_message("assistant"):
         st.write(answer)
     st.session_state["chat"] += [
@@ -66,6 +88,7 @@ if question:
         {"role": "assistant", "content": answer},
     ]
 
+# Clear chat
 if st.session_state["chat"] and st.button("Clear chat"):
     st.session_state["chat"] = []
     st.rerun()

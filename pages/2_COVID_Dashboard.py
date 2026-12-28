@@ -45,12 +45,12 @@ c3.metric(f"Highest {value}", df[value].max())
 # charts
 left, right = st.columns(2)
 left.subheader(f"Rows per {category}")
-left.bar_chart(df[category].value_counts())
+left.bar_chart(df[category].value_counts(), color = "#8064A8")
 right.subheader(f"Average {value} per {category}")
-right.bar_chart(df.groupby(category)[value].mean())
+right.bar_chart(df.groupby(category)[value].mean(), color = "#8064A8")
 
 st.subheader(f"Every row: {value}")
-st.line_chart(df[value].reset_index(drop=True))
+st.line_chart(df[value].reset_index(drop=True), color = "#8064A8")
 
 # step 5 exercise: category with the highest average deaths
 average_deaths = df.groupby(category)["deaths"].mean()
@@ -61,4 +61,4 @@ st.subheader(highest_category)
 st.write(f"{highest_category} has the highest average deaths: {highest_average:.2f}")
 
 # show the averages
-st.bar_chart(average_deaths)
+st.bar_chart(average_deaths, color = "#8064A8")

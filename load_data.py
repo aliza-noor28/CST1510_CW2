@@ -15,16 +15,29 @@ DATA_FOLDER = Path(__file__).parent / "DATA"
 
 
 if __name__ == "__main__":
+    
     conn = connect_database()
+
+    # Create users table
     create_user_table(conn)
 
-    csv_file = DATA_FOLDER / "raw.csv"
-    if csv_file.exists():
-        load_csv(conn, csv_file)
-        print(f"Loaded {count_records(conn)} rows into the records table.")
-    else:
-        print("DATA/raw.csv not found - run fetch_data.py first.")
+    # Dataset files and their corresponding dataset names
+    datasets = {"covid": "raw.csv", 
+               "cybersecurity": "cybersecurity.csv", 
+               "customer_support": "customer_support.csv"}
 
+    # Load all three datasets
+    for dataset_name, file_name in datasets.items():
+        csv_file = DATA_FOLDER / file_name
+        if csv_file.exists():
+            load_csv(conn, csv_file, dataset_name)
+            total = count_records(conn, dataset_name)
+            print(f"Loaded {total} rows into the {dataset_name} dataset")
+        else:
+            print(f"DATA/{file_name} not found")
+
+    # Migrate existing users
     moved = migrate_users_file(conn, DATA_FOLDER / "users.txt")
     print(f"Moved {moved} user(s) from users.txt into the users table.")
     conn.close()
+
